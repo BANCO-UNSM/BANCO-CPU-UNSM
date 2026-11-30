@@ -1495,8 +1495,8 @@ function thirdExamTopic(q){
   if(week===16){
    if([1,2,3,4,26,27].includes(n))return 'inecuaciones';
    if([5,6,7,8,28,29].includes(n))return 'funciones';
-   if([9,10,11,12,31,36].includes(n))return 'logaritmos';
-   if([13,14,15,16,17,23,24,25,32,33,34,35].includes(n))return 'exponenciales y logaritmicas';
+   if([9,10,11,12,13,15,31,36].includes(n))return 'logaritmos';
+   if([14,16,17,23,24,25,32,33,34,35].includes(n))return 'exponenciales y logaritmicas';
    if([18,19,20,21,22,30].includes(n))return 'matrices';
   }
   if(week>=11&&week<=15)return ['inecuaciones','funciones','logaritmos','exponenciales y logaritmicas','matrices'][week-11];
@@ -1549,7 +1549,7 @@ function makeThirdExamItems(){
  const frequency=new Map();
  for(const ids of previous)for(const id of ids)frequency.set(id,(frequency.get(id)||0)+1);
  const review=pool.filter(q=>Number(q.week)===16);
- const source=thirdExamReviewReady(pool,review)&&(previous.length%2===1)?review:pool;
+ const source=thirdExamReviewReady(pool,review)&&(!previous.length||!(previous[previous.length-1]||[]).every(id=>review.some(q=>q.id===id)))?review:pool;
  const selection=[];
  for(const [subject,amount] of THIRD_EXAM_DISTRIBUTION)selection.push(...thirdExamBalancedPick(source,subject,amount,last,frequency));
  if(selection.length!==100||new Set(selection.map(q=>q.id)).size!==100)throw new Error('El simulacro no cumple las 100 preguntas únicas.');
