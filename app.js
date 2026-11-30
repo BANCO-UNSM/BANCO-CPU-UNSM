@@ -1486,30 +1486,74 @@ function thirdExamHistory(){
 function saveThirdExamHistory(ids){
  try{const h=thirdExamHistory();h.push(ids);localStorage.setItem(THIRD_EXAM_HISTORY_KEY+'_'+(user?.id||'anonymous'),JSON.stringify(h.slice(-12)));}catch(error){console.warn('No se pudo conservar historial de variantes',error);}
 }
+function thirdExamTopic(q){
+ const subject=normalizedThirdSubject(q.subject,q.topic);
+ const week=Number(q.week),n=Number(q.original_number);
+ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/^\d+\s*·\s*(?:[ivxlcdm]+\.\s*)?/i,'').trim();
+ const t=norm(q.topic);
+ if(subject==='Álgebra'){
+  if(week===16){
+   if([1,2,3,4,26,27].includes(n))return 'inecuaciones';
+   if([5,6,7,8,28,29].includes(n))return 'funciones';
+   if([9,10,11,12,31,36].includes(n))return 'logaritmos';
+   if([13,14,15,16,17,23,24,25,32,33,34,35].includes(n))return 'exponenciales y logaritmicas';
+   if([18,19,20,21,22,30].includes(n))return 'matrices';
+  }
+  if(week>=11&&week<=15)return ['inecuaciones','funciones','logaritmos','exponenciales y logaritmicas','matrices'][week-11];
+ }
+ if(subject==='Razonamiento Verbal'){
+  if(week===13||/conectores/.test(t))return 'conectores';
+  if(week===14||/series/.test(t))return 'series verbales';
+  if(/eliminaci|eliminadas/.test(t))return 'eliminacion de oraciones';
+  if(/comprension/.test(t))return 'comprension lectora';
+ }
+ if(subject==='Cultura General'&&week===11)return 'constitucion y estado';
+ if(subject==='Educación Cívica'&&week===11)return 'garantias constitucionales';
+ if(!t||/^(repaso|repaso general|practica general)$/.test(t))return null;
+ return t;
+}
+function thirdExamBalancedPick(pool,subject,amount,last,frequency){
+ const groups=new Map(),seen=new Set();
+ for(const q of pool){
+  if(normalizedThirdSubject(q.subject,q.topic)!==subject||seen.has(q.id))continue;
+  const topic=thirdExamTopic(q);if(!topic)continue;
+  seen.add(q.id);
+  if(!groups.has(topic))groups.set(topic,[]);
+  groups.get(topic).push({q,tie:Math.random()});
+ }
+ const score=o=>(last.has(o.q.id)?1000:0)+(frequency.get(o.q.id)||0)*15;
+ for(const g of groups.values())g.sort((a,b)=>score(a)-score(b)||a.tie-b.tie);
+ const picked=[],used=new Map();
+ while(picked.length<amount){
+  const available=[...groups.entries()].filter(([,g])=>g.length).map(([topic,g])=>({topic,g,tie:Math.random()}));
+  available.sort((a,b)=>(used.get(a.topic)||0)-(used.get(b.topic)||0)||a.tie-b.tie);
+  if(!available.length)throw new Error('Faltan preguntas clasificadas por tema en '+subject);
+  const {topic,g}=available[0];picked.push(g.shift().q);used.set(topic,(used.get(topic)||0)+1);
+ }
+ return picked;
+}
+function thirdExamClassifiedReady(pool){
+ return THIRD_EXAM_DISTRIBUTION.every(([subject,amount])=>new Set(pool.filter(q=>normalizedThirdSubject(q.subject,q.topic)===subject&&thirdExamTopic(q)).map(q=>q.id)).size>=amount);
+}
+function thirdExamReviewReady(full,review){
+ return thirdExamClassifiedReady(review)&&THIRD_EXAM_DISTRIBUTION.every(([subject,amount])=>{
+  const topics=p=>new Set(p.filter(q=>normalizedThirdSubject(q.subject,q.topic)===subject).map(thirdExamTopic).filter(Boolean));
+  const all=topics(full),only=topics(review);
+  return [...all].every(t=>only.has(t));
+ });
+}
 function makeThirdExamItems(){
  const {pool,missing}=thirdExamAvailability();
  if(missing.length)throw new Error('Faltan preguntas publicadas: '+missing.map(x=>x.name+' ('+x.available+'/'+x.required+')').join(', '));
  const previous=thirdExamHistory(),last=new Set(previous[previous.length-1]||[]);
  const frequency=new Map();
  for(const ids of previous)for(const id of ids)frequency.set(id,(frequency.get(id)||0)+1);
+ const review=pool.filter(q=>Number(q.week)===16);
+ const source=thirdExamReviewReady(pool,review)&&(previous.length%2===1)?review:pool;
  const selection=[];
- for(const [subject,amount] of THIRD_EXAM_DISTRIBUTION){
-  const candidates=pool.filter(q=>normalizedThirdSubject(q.subject,q.topic)===subject).map(q=>({q,tie:Math.random()}));
-  const weeks=new Map();
-  for(let i=0;i<amount;i++){
-   // Prefiere preguntas no usadas en el intento anterior, menos repetidas y distribuidas entre semanas.
-   candidates.sort((a,b)=>{
-    const score=o=>(last.has(o.q.id)?1000:0)+(frequency.get(o.q.id)||0)*15+(weeks.get(Number(o.q.week))||0)*3;
-    return score(a)-score(b)||a.tie-b.tie;
-   });
-   const chosen=candidates.shift();
-   if(!chosen)throw new Error('No hay suficientes preguntas en '+subject);
-   selection.push(chosen.q);
-   const week=Number(chosen.q.week);weeks.set(week,(weeks.get(week)||0)+1);
-  }
- }
+ for(const [subject,amount] of THIRD_EXAM_DISTRIBUTION)selection.push(...thirdExamBalancedPick(source,subject,amount,last,frequency));
  if(selection.length!==100||new Set(selection.map(q=>q.id)).size!==100)throw new Error('El simulacro no cumple las 100 preguntas únicas.');
- if(previous.length&&selection.every(q=>last.has(q.id)))throw new Error('Todavía no hay suficientes preguntas distintas para generar una nueva versión del simulacro. Agrega y publica más preguntas del periodo 11–16.');
+ if(previous.length&&selection.every(q=>last.has(q.id)))throw new Error('Todavía no hay suficientes preguntas distintas para generar una nueva versión del simulacro.');
  return selection;
 }
 
