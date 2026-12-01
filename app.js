@@ -129,7 +129,7 @@ async function eliminarEsquemaApoyo(event){
 function espacioImagenPrivada(ruta,descripcion){
   if(typeof ruta!=='string'||!ruta.trim())return '';
   if(!/^(enunciados|soluciones)\/[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(ruta))return '';
-  return `<div class="private-image-box" data-private-image="${esc(ruta)}"><p class="muted small">Cargando imagen...</p><img alt="${esc(descripcion)}" style="display:none;max-width:100%;height:auto;border-radius:8px;margin:10px 0"></div>`;
+  return `<div class="private-image-box" data-private-image="${esc(ruta)}"><p class="muted small">Cargando imagen...</p><img alt="${esc(descripcion)}" style="display:none;width:auto;max-width:${ruta.startsWith('enunciados/')?'min(100%, clamp(220px, 40vw, 320px))':'min(100%, 700px)'};max-height:${ruta.startsWith('enunciados/')?'min(260px, 32vh)':'none'};object-fit:contain;height:auto;border-radius:8px;margin:10px 0;cursor:zoom-in"></div>`;
 }
 async function cargarImagenesPrivadas(raiz=document){
   if(!db)return;
@@ -166,6 +166,18 @@ async function cargarImagenesPrivadas(raiz=document){
       };
       img.src=url;
       img.style.display='block';
+      img.tabIndex=0;
+      img.setAttribute('role','button');
+      img.setAttribute('aria-label',img.alt+' — ampliar imagen');
+      const ampliar=()=>{
+        const d=document.createElement('dialog');
+        d.style.cssText='max-width:96vw;max-height:94vh;padding:12px;border:0;border-radius:8px;overflow:auto';
+        const b=document.createElement('button');b.type='button';b.textContent='Cerrar ×';b.style.cssText='display:block;margin:0 0 8px auto';
+        const copia=document.createElement('img');copia.src=url;copia.alt=img.alt;copia.style.cssText='display:block;width:auto;max-width:88vw;height:auto;margin:auto';
+        d.append(b,copia);document.body.append(d);b.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+      };
+      img.onclick=ampliar;
+      img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ampliar();}};
       if(img.complete&&img.naturalWidth>0){
         clearTimeout(temporizador);
         if(mensaje)mensaje.remove();
