@@ -155,7 +155,20 @@ async function cargarImagenesPrivadas(raiz=document){
       url=URL.createObjectURL(data);
       imagenesTemporales.add(url);
       img.dataset.privateObjectUrl=url;
+      const ajustarImagen=()=>{
+        const solucion=ruta.startsWith('soluciones/');
+        const proporcion=img.naturalWidth/Math.max(1,img.naturalHeight);
+        const ancha=proporcion>=1.45;
+        const extensa=proporcion>=2.1;
+        const ancho=solucion?(ancha?600:320):(extensa?450:ancha?320:220);
+        const alto=solucion?(ancha?340:380):(ancha?280:220);
+        img.style.maxWidth='min(100%, '+ancho+'px)';
+        img.style.maxHeight='min('+alto+'px, '+(solucion?55:40)+'vh)';
+        img.style.width='auto';
+        img.style.height='auto';
+      };
       img.onload=()=>{
+        ajustarImagen();
         clearTimeout(temporizador);
         if(mensaje)mensaje.remove();
       };
@@ -174,11 +187,12 @@ async function cargarImagenesPrivadas(raiz=document){
         d.style.cssText='max-width:96vw;max-height:94vh;padding:12px;border:0;border-radius:8px;overflow:auto';
         const b=document.createElement('button');b.type='button';b.textContent='Cerrar ×';b.style.cssText='display:block;margin:0 0 8px auto';
         const copia=document.createElement('img');copia.src=url;copia.alt=img.alt;copia.style.cssText='display:block;width:auto;max-width:88vw;height:auto;margin:auto';
-        d.append(b,copia);document.body.append(d);b.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+        const zoom=document.createElement('button');zoom.type='button';zoom.textContent='Ampliar detalle';zoom.style.cssText='display:block;margin:0 0 8px auto';let ampliada=false;zoom.onclick=()=>{ampliada=!ampliada;copia.style.maxWidth=ampliada?'none':'88vw';copia.style.width=ampliada?Math.max(img.naturalWidth,Math.round(d.clientWidth*1.5))+'px':'auto';zoom.textContent=ampliada?'Ajustar a pantalla':'Ampliar detalle';};d.append(b,zoom,copia);document.body.append(d);b.onclick=()=>d.close();d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
       };
       img.onclick=ampliar;
       img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ampliar();}};
       if(img.complete&&img.naturalWidth>0){
+        ajustarImagen();
         clearTimeout(temporizador);
         if(mensaje)mensaje.remove();
       }
