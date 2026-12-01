@@ -98,7 +98,7 @@ function figuraGeometriaSemana11(q){
   const n=Number(q.original_number);
   if(!Number.isInteger(n)||n<1||n>20||n===1)return '';
   const path='geometria/semana11/ejercicio-'+String(n).padStart(2,'0')+'.svg';
-  return '<figure data-support-diagram="'+esc(q.id)+'" style="margin:12px 0"><img loading="lazy" src="'+path+'" alt="Esquema de la figura geométrica del ejercicio '+n+'" style="width:100%;max-width:600px;height:auto;border:1px solid #d5e1e8;border-radius:8px"><figcaption class="muted small">Esquema de apoyo. Comprueba los datos con el enunciado original.</figcaption>'+ (admin()?'<button type="button" class="secondary" data-remove-support-diagram="'+esc(q.id)+'" style="margin-top:8px">Eliminar esquema de apoyo</button><p class="muted small" data-support-diagram-status role="status" aria-live="polite"></p>':'')+'</figure>';
+  return '<figure data-support-diagram="'+esc(q.id)+'" style="margin:12px 0"><img loading="lazy" src="'+path+'" alt="Esquema de la figura geométrica del ejercicio '+n+'" style="width:auto;max-width:min(100%, 220px, 65vw);max-height:min(180px, 25vh);object-fit:contain;height:auto;border:1px solid #d5e1e8;border-radius:8px"><figcaption class="muted small">Esquema de apoyo. Comprueba los datos con el enunciado original.</figcaption>'+ (admin()?'<button type="button" class="secondary" data-remove-support-diagram="'+esc(q.id)+'" style="margin-top:8px">Eliminar esquema de apoyo</button><p class="muted small" data-support-diagram-status role="status" aria-live="polite"></p>':'')+'</figure>';
 }
 
 async function eliminarEsquemaApoyo(event){
@@ -129,7 +129,7 @@ async function eliminarEsquemaApoyo(event){
 function espacioImagenPrivada(ruta,descripcion){
   if(typeof ruta!=='string'||!ruta.trim())return '';
   if(!/^(enunciados|soluciones)\/[a-zA-Z0-9_-]+\.(png|jpg|webp)$/.test(ruta))return '';
-  return `<div class="private-image-box" data-private-image="${esc(ruta)}"><p class="muted small">Cargando imagen...</p><img alt="${esc(descripcion)}" style="display:none;width:auto;max-width:${ruta.startsWith('enunciados/')?'min(100%, clamp(220px, 40vw, 320px))':'min(100%, 700px)'};max-height:${ruta.startsWith('enunciados/')?'min(260px, 32vh)':'none'};object-fit:contain;height:auto;border-radius:8px;margin:10px 0;cursor:zoom-in"></div>`;
+  return `<div class="private-image-box" data-private-image="${esc(ruta)}"><p class="muted small">Cargando imagen...</p><img alt="${esc(descripcion)}" style="display:none;width:auto;max-width:${ruta.startsWith('enunciados/')?'min(100%, 220px, 65vw)':'min(100%, 420px, 85vw)'};max-height:${ruta.startsWith('enunciados/')?'min(180px, 25vh)':'min(260px, 35vh)'};object-fit:contain;height:auto;border-radius:8px;margin:10px 0;cursor:zoom-in"></div>`;
 }
 async function cargarImagenesPrivadas(raiz=document){
   if(!db)return;
