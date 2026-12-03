@@ -702,7 +702,7 @@ function render(){
   }
  }
  const pages=user?(allowed?(teacher()?
- [['home','Inicio'],...(hasService('CPU-UNSM')?[['cpu-panel','🎓 Mi preparación CPU']]:[]),['practice','📚 Estudia y practica'],['biblioteca','📖 Biblioteca de estudio'],...(admin()?[['bank','Banco de preguntas (administración)']]:[]),...(hasService('CPU-UNSM')?[['weekly','🏆 Reto semanal']]:[]),['quiz','Simulacros'],['results','Mis resultados'],['progress','Mi progreso'],['mistakes','Mis errores'],['manage','Registrar pregunta'],['bulk','Carga masiva'],['review','Revisión y publicación'],...(admin()?[['students','Control de alumnos'],['activity','Seguimiento de estudiantes'],['quality','Auditoría académica'],['exams','Exámenes de admisión · Administración']]:[])]:[
+ [['home','Inicio'],...(hasService('CPU-UNSM')?[['cpu-panel','🎓 Mi preparación CPU']]:[]),['practice','📚 Estudia y practica'],['biblioteca','📖 Biblioteca de estudio'],...(admin()?[['bank','Banco de preguntas (administración)']]:[]),...(hasService('CPU-UNSM')?[['weekly','🏆 Reto semanal']]:[]),['quiz','Simulacros'],['results','Mis resultados'],['progress','Mi progreso'],['mistakes','Mis errores'],['manage','Registrar pregunta'],['bulk','Carga masiva'],['review','Revisión y publicación'],...(admin()?[['students','Control de alumnos'],['activity','Seguimiento de estudiantes'],...(acceleratedOwner()?[['accelerated2027','🔒 Ciclo Acelerado 2027']]:[]),['quality','Auditoría académica'],['exams','Exámenes de admisión · Administración']]:[])]:[
  ['home','Inicio'],...(hasService('CPU-UNSM')?[['cpu-panel','🎓 Mi preparación CPU'],['biblioteca','📖 Aprender']]:[]),
  ['practice','✏️ Practicar'],['quiz','📝 Simulacros'],['progress','📊 Mi progreso'],
  ...(page==='mistakes'?[['mistakes','Mis errores']]:[]),
@@ -726,11 +726,11 @@ function render(){
   if(teacher()&&quiz?.deadlineAt&&!quiz.result)clearTimedExam();
   page=x.dataset.page;quiz=null;practice=null;examSession=null;if(page==='practice'){cpuPreferredPracticeSubject='';cpuPreferredPracticeWeek=null;}render();if(page==='biblioteca'&&typeof bibLoad==='function')bibLoad();
  });
- $('heading').textContent=({home:'Panel principal','cpu-panel':'Mi preparación CPU-UNSM',bank:'Banco de preguntas · Administración',exams:'Exámenes de admisión',weekly:'Reto semanal',quiz:'Simulacros',practice:'Estudia y practica',results:'Resultados',progress:'Mi progreso',mistakes:'Mis errores',manage:'Panel docente',bulk:'Carga masiva de preguntas',review:'Revisión y publicación',access:'Estado de acceso',students:'Administración de alumnos',activity:'Seguimiento de estudiantes',quality:'Auditoría académica',biblioteca:'Biblioteca de estudio',psicologia_piloto:'Vista previa · Psicología'})[page];
+ $('heading').textContent=({home:'Panel principal','cpu-panel':'Mi preparación CPU-UNSM',bank:'Banco de preguntas · Administración',exams:'Exámenes de admisión',weekly:'Reto semanal',quiz:'Simulacros',practice:'Estudia y practica',results:'Resultados',progress:'Mi progreso',mistakes:'Mis errores',manage:'Panel docente',bulk:'Carga masiva de preguntas',review:'Revisión y publicación',access:'Estado de acceso',students:'Administración de alumnos',activity:'Seguimiento de estudiantes',accelerated2027:'Ciclo Acelerado 2027 · Preparación privada',quality:'Auditoría académica',biblioteca:'Biblioteca de estudio',psicologia_piloto:'Vista previa · Psicología'})[page];
  $('account').innerHTML=user?`<span class="muted small">${esc(user.email)} · ${admin()?'Administrador':teacher()?'Docente':'Estudiante'}</span> <button class="secondary" id="logout">Salir</button>`:'';
  if(user)$('logout').onclick=()=>db.auth.signOut();
   liberarImagenesPrivadas($('app'));
- $('app').innerHTML=!user?login():!allowed?accessPage():({home,'cpu-panel':cpuDashboardPage,bank,exams:examsPage,weekly:weeklyPage,quiz:quizPage,practice:practicePage,results,progress:progressPage,mistakes:mistakesPage,manage,bulk:bulkPage,review:reviewPage,students:studentsPage,activity:activityPage,quality:academicQualityPage,psicologia_piloto:psicologiaPilotoPage,biblioteca:(bibliotecaLeccionesVista?()=>'<div class="card"><button type="button" class="secondary" id="bibVolverLecciones">← Volver a Biblioteca de estudio</button></div>'+psicologiaPilotoPage():(typeof bibPage==='function'?bibPage:()=>notice('Biblioteca temporalmente no disponible. Actualiza la página para cargar el módulo.')))})[page]();
+ $('app').innerHTML=!user?login():!allowed?accessPage():({home,'cpu-panel':cpuDashboardPage,bank,exams:examsPage,weekly:weeklyPage,quiz:quizPage,practice:practicePage,results,progress:progressPage,mistakes:mistakesPage,manage,bulk:bulkPage,review:reviewPage,students:studentsPage,activity:activityPage,accelerated2027:acceleratedPage,quality:academicQualityPage,psicologia_piloto:psicologiaPilotoPage,biblioteca:(bibliotecaLeccionesVista?()=>'<div class="card"><button type="button" class="secondary" id="bibVolverLecciones">← Volver a Biblioteca de estudio</button></div>'+psicologiaPilotoPage():(typeof bibPage==='function'?bibPage:()=>notice('Biblioteca temporalmente no disponible. Actualiza la página para cargar el módulo.')))})[page]();
  bind();
  bindProgress();
  bindCPUDashboard();
@@ -742,6 +742,7 @@ function render(){
   $('practiceSubject')?.addEventListener('change',saveSelection);
   $('practiceWeek')?.addEventListener('change',saveSelection);
  }
+ if(page==='accelerated2027')loadAcceleratedPlan();
  bindAcademicQuality();
  bindPsicologiaPiloto();
  bindCulturaPractica();
@@ -2470,3 +2471,22 @@ async function openStudentPracticeDetail(id){
  el('Filter').onclick=()=>{offset=0;load()};await load();
 }
 window.openStudentPracticeDetail=openStudentPracticeDetail;
+
+function acceleratedOwner(){return admin()&&String(user?.email||'').toLowerCase()==='dianaballena20@gmail.com'}
+function acceleratedPage(){return acceleratedOwner()?'<div class="card"><h2>🔒 Ciclo Acelerado 2027</h2><p>Preparación privada · Enero y febrero · 8 semanas. No publicado para estudiantes.</p><div id="acceleratedPlan">Cargando planificación…</div></div>':notice('Acceso restringido',true)}
+async function loadAcceleratedPlan(){
+ if(!acceleratedOwner())return;
+ const root=$('acceleratedPlan');if(!root)return;
+ const {data,error}=await db.from('accelerated_2027_plan').select('id,subject,week,kind,delivery,topics,notes').order('subject').order('week');
+ if(!root.isConnected)return;
+ if(error){root.textContent=error.message;return}
+ const rows=data||[],subjects=[...new Set(rows.map(r=>r.subject))];
+ root.innerHTML='<p>'+subjects.length+' cursos · 8 semanas · 2 repasos oficiales</p><div style="display:flex;flex-wrap:wrap;gap:8px"><label>Curso <select id="accSubject"></select></label><label>Semana <select id="accWeek">'+Array.from({length:8},(_,i)=>'<option value="'+(i+1)+'">Semana '+(i+1)+([4,8].includes(i+1)?' · Repaso':'')+'</option>').join('')+'</select></label></div><div id="accEditor"></div>';
+ const subject=$('accSubject'),week=$('accWeek'),editor=$('accEditor');
+ subjects.forEach(v=>subject.add(new Option(v,v)));
+ const show=()=>{const r=rows.find(x=>x.subject===subject.value&&x.week===Number(week.value));if(!r){editor.textContent='Sin planificación';return}
+ editor.innerHTML='<h3>'+esc(r.subject)+' · Semana '+r.week+' · '+(r.kind==='repaso'?'Separata oficial de repaso':'Desarrollo de contenidos')+'</h3><label>Modalidad del curso <select id="accDelivery"><option value="pendiente">Por definir</option><option value="presencial">Presencial</option><option value="autonomo">Autónomo</option></select></label><p><label>Temas previstos (uno por línea)<br><textarea id="accTopics" rows="5" style="width:100%"></textarea></label></p><p><label>Observaciones / separata pendiente<br><textarea id="accNotes" rows="3" style="width:100%"></textarea></label></p><button id="accSave">Guardar planificación privada</button><p id="accStatus" role="status"></p>';
+ $('accDelivery').value=r.delivery;$('accTopics').value=r.topics;$('accNotes').value=r.notes;
+ $('accSave').onclick=async()=>{const b=$('accSave'),status=$('accStatus');b.disabled=true;const patch={delivery:$('accDelivery').value,topics:$('accTopics').value,notes:$('accNotes').value};const {data:saved,error}=await db.from('accelerated_2027_plan').update(patch).eq('id',r.id).select('id').single();if(!error&&saved)Object.assign(r,patch);if(status.isConnected)status.textContent=error?'No se guardó: '+error.message:'Planificación guardada';b.disabled=false};
+ };subject.onchange=show;week.onchange=show;show();
+}
