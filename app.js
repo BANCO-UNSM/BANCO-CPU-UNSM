@@ -1636,7 +1636,21 @@ async function submitQuizTimed(){
  if(error){if(st)st.textContent='Error al entregar: '+error.message+'; reintenta.';if(b)b.disabled=false;quizSubmitting=false;return;}
  quiz.result=data;quizSubmitting=false;clearTimedExam();await saveWeeklyResult();await refresh();
 }
-function bindQuizTimer(){clearInterval(quizTimerHandle);if(!quiz||quiz.result)return;quizTimerHandle=setInterval(()=>{if(!quiz||quiz.result){clearInterval(quizTimerHandle);return}tickQuizTime();const e=document.getElementById('questionTimer');if(e)e.textContent=timeFmt(quiz.elapsed[quiz.i]);const t=document.getElementById('totalTimer');if(t)t.textContent=timeFmt(quiz.elapsed.reduce((a,b)=>a+b,0));const left=document.getElementById('quizRemaining');if(left)left.textContent=examClock(quizRemaining());if(quiz.deadlineAt&&quizRemaining()===0)submitQuizTimed();},1000)}
+const examNoticeStates=new Map();
+function examAteneaNotice(deadline,remaining,clock){
+ if(!deadline||!clock)return;
+ const minutes=[60,30,15,5,1,0], messages=['Falta una hora para finalizar el examen.','Quedan 30 minutos para finalizar el examen.','Quedan 15 minutos para finalizar el examen.','Solo quedan 5 minutos.','Último minuto. Revisa tus respuestas.','El tiempo ha terminado.'];
+ let state=examNoticeStates.get(deadline);
+ if(!state){state={last:Infinity,message:'Administra tu tiempo. Atenea te avisará antes de finalizar.',muted:false};examNoticeStates.set(deadline,state);}
+ let index=-1;for(let i=0;i<minutes.length;i++)if(remaining<=minutes[i]*60000&&state.last>minutes[i]*60000)index=i;
+ state.last=remaining;
+ let box=document.getElementById('examAteneaNotice');
+ if(!box){box=document.createElement('div');box.id='examAteneaNotice';box.style.cssText='padding:10px 12px;margin:8px 0;border:1px solid #0d9488;border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';const label=document.createElement('span');label.setAttribute('role','status');label.id='examAteneaMessage';box.append(label);const toggle=document.createElement('button');toggle.type='button';toggle.className='secondary';toggle.textContent=state.muted?'Activar voz':'Silenciar voz';toggle.onclick=()=>{state.muted=!state.muted;toggle.textContent=state.muted?'Activar voz':'Silenciar voz';if(state.muted&&window.speechSynthesis)window.speechSynthesis.cancel();};box.append(toggle);clock.closest('p').after(box);}
+ if(index>=0){state.message=messages[index];if(!state.muted&&window.speechSynthesis&&window.SpeechSynthesisUtterance){try{const voice=new SpeechSynthesisUtterance('Atenea. '+state.message);voice.lang='es-PE';window.speechSynthesis.speak(voice);}catch(e){}}}
+ const label=box.querySelector('#examAteneaMessage');const message='🤖 Atenea: '+state.message;if(label.textContent!==message)label.textContent=message;
+ box.style.borderColor=remaining<=300000?'#dc2626':remaining<=1800000?'#d97706':'#0d9488';
+}
+function bindQuizTimer(){clearInterval(quizTimerHandle);if(!quiz||quiz.result)return;quizTimerHandle=setInterval(()=>{if(!quiz||quiz.result){clearInterval(quizTimerHandle);return}tickQuizTime();const e=document.getElementById('questionTimer');if(e)e.textContent=timeFmt(quiz.elapsed[quiz.i]);const t=document.getElementById('totalTimer');if(t)t.textContent=timeFmt(quiz.elapsed.reduce((a,b)=>a+b,0));const left=document.getElementById('quizRemaining');if(left)left.textContent=examClock(quizRemaining());if(quiz.deadlineAt){examAteneaNotice(quiz.deadlineAt,quizRemaining(),left);if(quizRemaining()===0)submitQuizTimed();}},1000)}
 function quizPage(){if(!quiz)return `<div class="card"><h2>Nuevo simulacro</h2><p class="muted">Se seleccionarán preguntas publicadas. Las claves no se descargan antes de enviar tus respuestas.</p><div class="field"><label>Materia</label><select id="quizSubject"><option value="">Todas</option>${[...new Set(modalityQuestions().filter(q=>!q.exam_id&&q.status==='published').map(q=>q.subject))].map(s=>`<option>${esc(s)}</option>`).join('')}</select></div>
 <div class="field">
   <label>Semana del examen</label>
@@ -2506,7 +2520,7 @@ async function loadAcceleratedPlan(){
  if(finished)return;
  const go=i=>{current=i;draw()};panel.querySelectorAll('[data-acc-jump]').forEach(b=>b.onclick=()=>go(Number(b.dataset.accJump)));$('accJump').onchange=e=>go(answers.findIndex((_,i)=>courseFor(i)===subjects[Number(e.target.value)]));panel.querySelectorAll('[name=accDemoChoice]').forEach(b=>b.onchange=()=>{answers[current]=Number(b.value);draw()});$('accPrev').onclick=()=>go(current-1);$('accNext').onclick=()=>go(current+1);$('accFlag').onclick=()=>{flags.has(current)?flags.delete(current):flags.add(current);draw()};$('accClear').onclick=()=>{answers[current]=null;draw()};$('accFinish').onclick=()=>{if(confirm('Entregar prueba con '+answers.filter(x=>x===null).length+' preguntas sin responder?'))finish()};
  };
- $('accTest').disabled=true;draw();handle=setInterval(()=>{if(!panel.isConnected){clearInterval(handle);return}if(Date.now()>=deadline){finish();return}const clock=$('accClock');if(clock)clock.textContent=examClock(deadline-Date.now())},250);
+ $('accTest').disabled=true;draw();handle=setInterval(()=>{if(!panel.isConnected){clearInterval(handle);return}const clock=$('accClock');if(clock){clock.textContent=examClock(deadline-Date.now());examAteneaNotice(deadline,Math.max(0,deadline-Date.now()),clock);}if(Date.now()>=deadline){finish();return}},250);
  };
  };
  const show=()=>{const r=rows.find(x=>x.subject===subject.value&&x.week===Number(week.value));if(!r){editor.textContent='Sin planificación';return}
